@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Factor de Fricción en Tuberías</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .calculator-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .input-section, .results-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+        }
+        
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .results-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .result-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin: 10px 0;
+        }
+        
+        .calculation-steps {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .error-message {
+            color: var(--accent-color);
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #ffeaea;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .fluid-info, .material-info {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f0f7ff;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .calculator-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Calculadora de Factor de Fricción en Tuberías</h1>
+            <p class="description">
+                Esta herramienta calcula el factor de fricción para flujo en tuberías considerando diferentes fluidos y materiales. 
+                Utiliza la ecuación de Darcy-Weisbach y determina automáticamente si el flujo es laminar o turbulento.
+            </p>
+        </header>
+        
+        <div class="calculator-container">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="fluid">Fluido</label>
+                    <select id="fluid">
+                        <option value="water">Agua (20°C)</option>
+                        <option value="oil">Aceite lubricante</option>
+                        <option value="gasoline">Gasolina</option>
+                        <option value="air">Aire (20°C)</option>
+                        <option value="custom">Personalizado</option>
+                    </select>
+                    <div class="fluid-info" id="fluid-info">
+                        Densidad: 998.2 kg/m³, Viscosidad: 0.001002 Pa·s
+                    </div>
+                </div>
+                
+                <div class="input-group" id="custom-fluid-group" style="display: none;">
+                    <label for="density">Densidad (kg/m³)</label>
+                    <input type="number" id="density" min="0" step="0.1" value="998.2">
+                    
+                    <label for="viscosity">Viscosidad dinámica (Pa·s)</label>
+                    <input type="number" id="viscosity" min="0" step="0.000001" value="0.001002">
+                </div>
+                
+                <div class="input-group">
+                    <label for="material">Material de la tubería</label>
+                    <select id="material">
+                        <option value="steel">Acero comercial</option>
+                        <option value="copper">Cobre</option>
+                        <option value="pvc">PVC</option>
+                        <option value="concrete">Concreto</option>
+                        <option value="custom-roughness">Personalizado (rugosidad)</option>
+                    </select>
+                    <div class="material-info" id="material-info">
+                        Rugosidad: 0.045 mm
+                    </div>
+                </div>
+                
+                <div class="input-group" id="custom-roughness-group" style="display: none;">
+                    <label for="roughness">Rugosidad absoluta (mm)</label>
+                    <input type="number" id="roughness" min="0" step="0.001" value="0.045">
+                </div>
+                
+                <div class="input-group">
+                    <label for="diameter">Diámetro interno de la tubería (mm)</label>
+                    <input type="number" id="diameter" min="0" step="0.1" value="50">
+                </div>
+                
+                <div class="input-group">
+                    <label for="velocity">Velocidad del flujo (m/s)</label>
+                    <input type="number" id="velocity" min="0" step="0.1" value="1.5">
+                </div>
+                
+                <button id="calculate-btn">Calcular Factor de Fricción</button>
+                
+                <div class="error-message" id="error-message"></div>
+            </div>
+            
+            <div class="results-section">
+                <h2>Resultados</h2>
+                <div class="result-item">
+                    <label>Factor de fricción (f):</label>
+                    <div class="result-value" id="friction-factor">-</div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Número de Reynolds (Re):</label>
+                    <div class="result-value" id="reynolds-number">-</div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Tipo de flujo:</label>
+                    <div class="result-value" id="flow-type">-</div>
+                </div>
+                
+                <div class="result-item">
+                    <label>Ecuación utilizada:</label>
+                    <div class="result-value" id="equation-used">-</div>
+                </div>
+                
+                <h3>Pasos de cálculo:</h3>
+                <div class="calculation-steps" id="calculation-steps">
+                    Los pasos de cálculo aparecerán aquí después de realizar el cálculo.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos de fluidos predefinidos
+        const fluids = {
+            water: { name: "Agua (20°C)", density: 998.2, viscosity: 0.001002 },
+            oil: { name: "Aceite lubricante", density: 900, viscosity: 0.1 },
+            gasoline: { name: "Gasolina", density: 750, viscosity: 0.0006 },
+            air: { name: "Aire (20°C)", density: 1.204, viscosity: 0.0000181 }
+        };
+        
+        // Datos de materiales predefinidos
+        const materials = {
+            steel: { name: "Acero comercial", roughness: 0.045 },
+            copper: { name: "Cobre", roughness: 0.0015 },
+            pvc: { name: "PVC", roughness: 0.0015 },
+            concrete: { name: "Concreto", roughness: 0.3 }
+        };
+        
+        // Elementos del DOM
+        const fluidSelect = document.getElementById('fluid');
+        const materialSelect = document.getElementById('material');
+        const customFluidGroup = document.getElementById('custom-fluid-group');
+        const customRoughnessGroup = document.getElementById('custom-roughness-group');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const frictionFactorEl = document.getElementById('friction-factor');
+        const reynoldsNumberEl = document.getElementById('reynolds-number');
+        const flowTypeEl = document.getElementById('flow-type');
+        const equationUsedEl = document.getElementById('equation-used');
+        const calculationStepsEl = document.getElementById('calculation-steps');
+        const errorMessageEl = document.getElementById('error-message');
+        const fluidInfoEl = document.getElementById('fluid-info');
+        const materialInfoEl = document.getElementById('material-info');
+        
+        // Actualizar información de fluidos y materiales
+        function updateFluidInfo() {
+            const selectedFluid = fluidSelect.value;
+            if (selectedFluid !== 'custom') {
+                const fluid = fluids[selectedFluid];
+                fluidInfoEl.textContent = `Densidad: ${fluid.density} kg/m³, Viscosidad: ${fluid.viscosity} Pa·s`;
+                customFluidGroup.style.display = 'none';
+            } else {
+                fluidInfoEl.textContent = '';
+                customFluidGroup.style.display = 'block';
+            }
+        }
+        
+        function updateMaterialInfo() {
+            const selectedMaterial = materialSelect.value;
+            if (selectedMaterial !== 'custom-roughness') {
+                const material = materials[selectedMaterial];
+                materialInfoEl.textContent = `Rugosidad: ${material.roughness} mm`;
+                customRoughnessGroup.style.display = 'none';
+            } else {
+                materialInfoEl.textContent = '';
+                customRoughnessGroup.style.display = 'block';
+            }
+        }
+        
+        // Calcular número de Reynolds
+        function calculateReynoldsNumber(density, velocity, diameter, viscosity) {
+            return (density * velocity * (diameter / 1000)) / viscosity;
+        }
+        
+        // Calcular factor de fricción para flujo laminar
+        function laminarFrictionFactor(Re) {
+            return 64 / Re;
+        }
+        
+        // Calcular factor de fricción para flujo turbulento (ecuación de Colebrook-White)
+        function turbulentFrictionFactor(Re, roughness, diameter) {
+            // Usamos la aproximación de Swamee-Jain para evitar iteraciones
+            const epsilonD = roughness / (diameter * 1000); // Convertir a metros
+            return 0.25 / Math.pow(Math.log10(epsilonD/3.7 + 5.74/Math.pow(Re, 0.9)), 2);
+        }
+        
+        // Realizar cálculo completo
+        function calculateFrictionFactor() {
+            // Obtener valores de entrada
+            let density, viscosity;
+            const selectedFluid = fluidSelect.value;
+            
+            if (selectedFluid === 'custom') {
+                density = parseFloat(document.getElementById('density').value);
+                viscosity = parseFloat(document.getElementById('viscosity').value);
+            } else {
+                density = fluids[selectedFluid].density;
+                viscosity = fluids[selectedFluid].viscosity;
+            }
+            
+            let roughness;
+            const selectedMaterial = materialSelect.value;
+            
+            if (selectedMaterial === 'custom-roughness') {
+                roughness = parseFloat(document.getElementById('roughness').value);
+            } else {
+                roughness = materials[selectedMaterial].roughness;
+            }
+            
+            const diameter = parseFloat(document.getElementById('diameter').value);
+            const velocity = parseFloat(document.getElementById('velocity').value);
+            
+            // Validar entradas
+            if (!density || density <= 0) {
+                showError("La densidad debe ser un valor positivo");
+                return;
+            }
+            
+            if (!viscosity || viscosity <= 0) {
+                showError("La viscosidad debe ser un valor positivo");
+                return;
+            }
+            
+            if (!roughness || roughness < 0) {
+                showError("La rugosidad debe ser un valor no negativo");
+                return;
+            }
+            
+            if (!diameter || diameter <= 0) {
+                showError("El diámetro debe ser un valor positivo");
+                return;
+            }
+            
+            if (!velocity || velocity <= 0) {
+                showError("La velocidad debe ser un valor positivo");
+                return;
+            }
+            
+            // Ocultar mensaje de error si existe
+            hideError();
+            
+            // Calcular número de Reynolds
+            const Re = calculateReynoldsNumber(density, velocity, diameter, viscosity);
+            
+            // Determinar tipo de flujo y calcular factor de fricción
+            let frictionFactor, flowType, equationUsed;
+            let calculationSteps = "";
+            
+            calculationSteps += `1. Cálculo del número de Reynolds:\n`;
+            calculationSteps += `   Re = (ρ * V * D) / μ\n`;
+            calculationSteps += `   Re = (${density} kg/m³ * ${velocity} m/s * ${diameter/1000} m) / ${viscosity} Pa·s\n`;
+            calculationSteps += `   Re = ${Re.toFixed(2)}\n\n`;
+            
+            if (Re < 2300) {
+                flowType = "Laminar";
+                equationUsed = "f = 64 / Re (Hagen-Poiseuille)";
+                frictionFactor = laminarFrictionFactor(Re);
+                
+                calculationSteps += `2. Tipo de flujo: Laminar (Re < 2300)\n\n`;
+                calculationSteps += `3. Cálculo del factor de fricción:\n`;
+                calculationSteps += `   f = 64 / Re\n`;
+                calculationSteps += `   f = 64 / ${Re.toFixed(2)}\n`;
+                calculationSteps += `   f = ${frictionFactor.toFixed(6)}\n`;
+            } else {
+                flowType = "Turbulento";
+                equationUsed = "Ecuación de Swamee-Jain (aproximación de Colebrook-White)";
+                frictionFactor = turbulentFrictionFactor(Re, roughness, diameter);
+                
+                calculationSteps += `2. Tipo de flujo: Turbulento (Re ≥ 2300)\n\n`;
+                calculationSteps += `3. Cálculo del factor de fricción:\n`;
+                calculationSteps += `   ε/D = ${roughness} mm / ${diameter} mm = ${(roughness/diameter).toFixed(6)}\n`;
+                calculationSteps += `   f = 0.25 / [log₁₀(ε/(3.7D) + 5.74/Re^0.9)]²\n`;
+                calculationSteps += `   f = ${frictionFactor.toFixed(6)}\n`;
+            }
+            
+            // Mostrar resultados
+            frictionFactorEl.textContent = frictionFactor.toFixed(6);
+            reynoldsNumberEl.textContent = Re.toFixed(2);
+            flowTypeEl.textContent = flowType;
+            equationUsedEl.textContent = equationUsed;
+            calculationStepsEl.textContent = calculationSteps;
+        }
+        
+        // Mostrar/ocultar errores
+        function showError(message) {
+            errorMessageEl.textContent = message;
+            errorMessageEl.style.display = 'block';
+        }
+        
+        function hideError() {
+            errorMessageEl.style.display = 'none';
+        }
+        
+        // Event listeners
+        fluidSelect.addEventListener('change', updateFluidInfo);
+        materialSelect.addEventListener('change', updateMaterialInfo);
+        calculateBtn.addEventListener('click', calculateFrictionFactor);
+        
+        // Inicializar
+        updateFluidInfo();
+        updateMaterialInfo();
+    </script>
+</body>
+</html>
