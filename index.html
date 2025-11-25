@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora de Factor de Fricción en Tuberías</title>
+    <title>Calculadora de Factor de Fricción - SI e Inglés</title>
     <style>
         :root {
             --primary-color: #2c3e50;
             --secondary-color: #3498db;
             --accent-color: #e74c3c;
+            --success-color: #2ecc71;
             --light-color: #ecf0f1;
             --dark-color: #34495e;
         }
@@ -52,6 +53,29 @@
             margin: 0 auto;
         }
         
+        .unit-system-selector {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            gap: 10px;
+        }
+        
+        .unit-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--secondary-color);
+            background-color: white;
+            color: var(--secondary-color);
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .unit-btn.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
         .calculator-container {
             display: flex;
             flex-wrap: wrap;
@@ -77,6 +101,12 @@
             margin-bottom: 8px;
             font-weight: 600;
             color: var(--primary-color);
+        }
+        
+        .unit-label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            font-weight: normal;
         }
         
         select, input {
@@ -124,6 +154,12 @@
             margin: 10px 0;
         }
         
+        .result-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
         .calculation-steps {
             margin-top: 20px;
             padding: 15px;
@@ -132,7 +168,7 @@
             font-family: 'Courier New', monospace;
             font-size: 14px;
             line-height: 1.8;
-            max-height: 300px;
+            max-height: 400px;
             overflow-y: auto;
         }
         
@@ -145,12 +181,35 @@
             display: none;
         }
         
+        .success-message {
+            color: var(--success-color);
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #eaffea;
+            border-radius: 5px;
+            display: none;
+        }
+        
         .fluid-info, .material-info {
             margin-top: 10px;
             padding: 10px;
             background-color: #f0f7ff;
             border-radius: 5px;
             font-size: 14px;
+        }
+        
+        .iterations-info {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #fff8e1;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .units-note {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-top: 5px;
         }
         
         @media (max-width: 768px) {
@@ -167,7 +226,13 @@
             <p class="description">
                 Esta herramienta calcula el factor de fricción para flujo en tuberías considerando diferentes fluidos y materiales. 
                 Utiliza la ecuación de Darcy-Weisbach y determina automáticamente si el flujo es laminar o turbulento.
+                Para flujo turbulento, utiliza la ecuación de Colebrook-White resolviéndola numéricamente.
             </p>
+            
+            <div class="unit-system-selector">
+                <button id="si-btn" class="unit-btn active">Sistema Internacional (SI)</button>
+                <button id="english-btn" class="unit-btn">Sistema Inglés</button>
+            </div>
         </header>
         
         <div class="calculator-container">
@@ -187,10 +252,10 @@
                 </div>
                 
                 <div class="input-group" id="custom-fluid-group" style="display: none;">
-                    <label for="density">Densidad (kg/m³)</label>
+                    <label for="density">Densidad <span class="unit-label" id="density-unit">(kg/m³)</span></label>
                     <input type="number" id="density" min="0" step="0.1" value="998.2">
                     
-                    <label for="viscosity">Viscosidad dinámica (Pa·s)</label>
+                    <label for="viscosity">Viscosidad dinámica <span class="unit-label" id="viscosity-unit">(Pa·s)</span></label>
                     <input type="number" id="viscosity" min="0" step="0.000001" value="0.001002">
                 </div>
                 
@@ -209,23 +274,24 @@
                 </div>
                 
                 <div class="input-group" id="custom-roughness-group" style="display: none;">
-                    <label for="roughness">Rugosidad absoluta (mm)</label>
+                    <label for="roughness">Rugosidad absoluta <span class="unit-label" id="roughness-unit">(mm)</span></label>
                     <input type="number" id="roughness" min="0" step="0.001" value="0.045">
                 </div>
                 
                 <div class="input-group">
-                    <label for="diameter">Diámetro interno de la tubería (mm)</label>
+                    <label for="diameter">Diámetro interno de la tubería <span class="unit-label" id="diameter-unit">(mm)</span></label>
                     <input type="number" id="diameter" min="0" step="0.1" value="50">
                 </div>
                 
                 <div class="input-group">
-                    <label for="velocity">Velocidad del flujo (m/s)</label>
+                    <label for="velocity">Velocidad del flujo <span class="unit-label" id="velocity-unit">(m/s)</span></label>
                     <input type="number" id="velocity" min="0" step="0.1" value="1.5">
                 </div>
                 
                 <button id="calculate-btn">Calcular Factor de Fricción</button>
                 
                 <div class="error-message" id="error-message"></div>
+                <div class="success-message" id="success-message"></div>
             </div>
             
             <div class="results-section">
@@ -233,11 +299,13 @@
                 <div class="result-item">
                     <label>Factor de fricción (f):</label>
                     <div class="result-value" id="friction-factor">-</div>
+                    <div class="units-note">Adimensional</div>
                 </div>
                 
                 <div class="result-item">
                     <label>Número de Reynolds (Re):</label>
                     <div class="result-value" id="reynolds-number">-</div>
+                    <div class="units-note">Adimensional</div>
                 </div>
                 
                 <div class="result-item">
@@ -246,8 +314,18 @@
                 </div>
                 
                 <div class="result-item">
+                    <label>Rugosidad relativa (ε/D):</label>
+                    <div class="result-value" id="relative-roughness">-</div>
+                    <div class="units-note">Adimensional</div>
+                </div>
+                
+                <div class="result-item">
                     <label>Ecuación utilizada:</label>
                     <div class="result-value" id="equation-used">-</div>
+                </div>
+                
+                <div class="iterations-info" id="iterations-info" style="display: none;">
+                    <!-- Información sobre iteraciones aparecerá aquí -->
                 </div>
                 
                 <h3>Pasos de cálculo:</h3>
@@ -259,23 +337,33 @@
     </div>
 
     <script>
-        // Datos de fluidos predefinidos
-        const fluids = {
+        // Datos de fluidos predefinidos - Sistema Internacional
+        const fluidsSI = {
             water: { name: "Agua (20°C)", density: 998.2, viscosity: 0.001002 },
             oil: { name: "Aceite lubricante", density: 900, viscosity: 0.1 },
             gasoline: { name: "Gasolina", density: 750, viscosity: 0.0006 },
             air: { name: "Aire (20°C)", density: 1.204, viscosity: 0.0000181 }
         };
         
+        // Datos de fluidos predefinidos - Sistema Inglés
+        const fluidsEnglish = {
+            water: { name: "Agua (68°F)", density: 62.3, viscosity: 0.0000209 }, // lb/ft³, lb·s/ft²
+            oil: { name: "Aceite lubricante", density: 56.2, viscosity: 0.00209 }, // lb/ft³, lb·s/ft²
+            gasoline: { name: "Gasolina", density: 46.8, viscosity: 0.0000125 }, // lb/ft³, lb·s/ft²
+            air: { name: "Aire (68°F)", density: 0.0752, viscosity: 0.000000378 } // lb/ft³, lb·s/ft²
+        };
+        
         // Datos de materiales predefinidos
         const materials = {
-            steel: { name: "Acero comercial", roughness: 0.045 },
-            copper: { name: "Cobre", roughness: 0.0015 },
-            pvc: { name: "PVC", roughness: 0.0015 },
-            concrete: { name: "Concreto", roughness: 0.3 }
+            steel: { name: "Acero comercial", roughnessSI: 0.045, roughnessEnglish: 0.00015 }, // mm, ft
+            copper: { name: "Cobre", roughnessSI: 0.0015, roughnessEnglish: 0.000005 }, // mm, ft
+            pvc: { name: "PVC", roughnessSI: 0.0015, roughnessEnglish: 0.000005 }, // mm, ft
+            concrete: { name: "Concreto", roughnessSI: 0.3, roughnessEnglish: 0.001 } // mm, ft
         };
         
         // Elementos del DOM
+        const siBtn = document.getElementById('si-btn');
+        const englishBtn = document.getElementById('english-btn');
         const fluidSelect = document.getElementById('fluid');
         const materialSelect = document.getElementById('material');
         const customFluidGroup = document.getElementById('custom-fluid-group');
@@ -284,18 +372,34 @@
         const frictionFactorEl = document.getElementById('friction-factor');
         const reynoldsNumberEl = document.getElementById('reynolds-number');
         const flowTypeEl = document.getElementById('flow-type');
+        const relativeRoughnessEl = document.getElementById('relative-roughness');
         const equationUsedEl = document.getElementById('equation-used');
         const calculationStepsEl = document.getElementById('calculation-steps');
         const errorMessageEl = document.getElementById('error-message');
+        const successMessageEl = document.getElementById('success-message');
         const fluidInfoEl = document.getElementById('fluid-info');
         const materialInfoEl = document.getElementById('material-info');
+        const iterationsInfoEl = document.getElementById('iterations-info');
         
-        // Actualizar información de fluidos y materiales
+        // Elementos de unidades
+        const densityUnit = document.getElementById('density-unit');
+        const viscosityUnit = document.getElementById('viscosity-unit');
+        const roughnessUnit = document.getElementById('roughness-unit');
+        const diameterUnit = document.getElementById('diameter-unit');
+        const velocityUnit = document.getElementById('velocity-unit');
+        
+        // Variables de estado
+        let currentUnitSystem = 'SI';
+        
+        // Actualizar información de fluidos y materiales según el sistema de unidades
         function updateFluidInfo() {
             const selectedFluid = fluidSelect.value;
             if (selectedFluid !== 'custom') {
+                const fluids = currentUnitSystem === 'SI' ? fluidsSI : fluidsEnglish;
                 const fluid = fluids[selectedFluid];
-                fluidInfoEl.textContent = `Densidad: ${fluid.density} kg/m³, Viscosidad: ${fluid.viscosity} Pa·s`;
+                const densityUnit = currentUnitSystem === 'SI' ? 'kg/m³' : 'lb/ft³';
+                const viscosityUnit = currentUnitSystem === 'SI' ? 'Pa·s' : 'lb·s/ft²';
+                fluidInfoEl.textContent = `Densidad: ${fluid.density} ${densityUnit}, Viscosidad: ${fluid.viscosity} ${viscosityUnit}`;
                 customFluidGroup.style.display = 'none';
             } else {
                 fluidInfoEl.textContent = '';
@@ -307,7 +411,9 @@
             const selectedMaterial = materialSelect.value;
             if (selectedMaterial !== 'custom-roughness') {
                 const material = materials[selectedMaterial];
-                materialInfoEl.textContent = `Rugosidad: ${material.roughness} mm`;
+                const roughness = currentUnitSystem === 'SI' ? material.roughnessSI : material.roughnessEnglish;
+                const roughnessUnit = currentUnitSystem === 'SI' ? 'mm' : 'ft';
+                materialInfoEl.textContent = `Rugosidad: ${roughness} ${roughnessUnit}`;
                 customRoughnessGroup.style.display = 'none';
             } else {
                 materialInfoEl.textContent = '';
@@ -315,9 +421,49 @@
             }
         }
         
+        // Actualizar unidades en la interfaz
+        function updateUnitLabels() {
+            if (currentUnitSystem === 'SI') {
+                densityUnit.textContent = '(kg/m³)';
+                viscosityUnit.textContent = '(Pa·s)';
+                roughnessUnit.textContent = '(mm)';
+                diameterUnit.textContent = '(mm)';
+                velocityUnit.textContent = '(m/s)';
+                
+                // Actualizar valores por defecto para unidades SI
+                document.getElementById('density').value = 998.2;
+                document.getElementById('viscosity').value = 0.001002;
+                document.getElementById('roughness').value = 0.045;
+                document.getElementById('diameter').value = 50;
+                document.getElementById('velocity').value = 1.5;
+            } else {
+                densityUnit.textContent = '(lb/ft³)';
+                viscosityUnit.textContent = '(lb·s/ft²)';
+                roughnessUnit.textContent = '(ft)';
+                diameterUnit.textContent = '(ft)';
+                velocityUnit.textContent = '(ft/s)';
+                
+                // Actualizar valores por defecto para unidades inglesas
+                document.getElementById('density').value = 62.3;
+                document.getElementById('viscosity').value = 0.0000209;
+                document.getElementById('roughness').value = 0.00015;
+                document.getElementById('diameter').value = 0.164;
+                document.getElementById('velocity').value = 4.92;
+            }
+            
+            updateFluidInfo();
+            updateMaterialInfo();
+        }
+        
         // Calcular número de Reynolds
         function calculateReynoldsNumber(density, velocity, diameter, viscosity) {
-            return (density * velocity * (diameter / 1000)) / viscosity;
+            if (currentUnitSystem === 'SI') {
+                // SI: Re = (ρ * V * D) / μ
+                return (density * velocity * (diameter / 1000)) / viscosity;
+            } else {
+                // Inglés: Re = (ρ * V * D) / μ (mismas unidades)
+                return (density * velocity * diameter) / viscosity;
+            }
         }
         
         // Calcular factor de fricción para flujo laminar
@@ -325,11 +471,47 @@
             return 64 / Re;
         }
         
-        // Calcular factor de fricción para flujo turbulento (ecuación de Colebrook-White)
+        // Calcular factor de fricción para flujo turbulento usando Colebrook-White
         function turbulentFrictionFactor(Re, roughness, diameter) {
-            // Usamos la aproximación de Swamee-Jain para evitar iteraciones
-            const epsilonD = roughness / (diameter * 1000); // Convertir a metros
-            return 0.25 / Math.pow(Math.log10(epsilonD/3.7 + 5.74/Math.pow(Re, 0.9)), 2);
+            let epsilonD;
+            
+            if (currentUnitSystem === 'SI') {
+                // Para SI: ε/D (adimensional)
+                epsilonD = roughness / (diameter * 1000);
+            } else {
+                // Para inglés: ε/D (adimensional)
+                epsilonD = roughness / diameter;
+            }
+            
+            // Valor inicial para la iteración (aproximación de Swamee-Jain)
+            let f = 0.25 / Math.pow(Math.log10(epsilonD/3.7 + 5.74/Math.pow(Re, 0.9)), 2);
+            
+            // Método iterativo para resolver la ecuación de Colebrook-White
+            const maxIterations = 100;
+            const tolerance = 1e-8;
+            let iterations = 0;
+            let error = 1;
+            let f_old;
+            
+            const iterationSteps = [];
+            
+            while (error > tolerance && iterations < maxIterations) {
+                f_old = f;
+                
+                // Ecuación de Colebrook-White
+                f = 1 / Math.pow(-2 * Math.log10(epsilonD/3.7 + 2.51/(Re * Math.sqrt(f_old))), 2);
+                
+                error = Math.abs(f - f_old);
+                iterations++;
+                
+                iterationSteps.push(`Iteración ${iterations}: f = ${f.toFixed(8)}, Error = ${error.toExponential(2)}`);
+            }
+            
+            return {
+                frictionFactor: f,
+                iterations: iterations,
+                iterationSteps: iterationSteps
+            };
         }
         
         // Realizar cálculo completo
@@ -342,6 +524,7 @@
                 density = parseFloat(document.getElementById('density').value);
                 viscosity = parseFloat(document.getElementById('viscosity').value);
             } else {
+                const fluids = currentUnitSystem === 'SI' ? fluidsSI : fluidsEnglish;
                 density = fluids[selectedFluid].density;
                 viscosity = fluids[selectedFluid].viscosity;
             }
@@ -352,7 +535,9 @@
             if (selectedMaterial === 'custom-roughness') {
                 roughness = parseFloat(document.getElementById('roughness').value);
             } else {
-                roughness = materials[selectedMaterial].roughness;
+                roughness = currentUnitSystem === 'SI' ? 
+                    materials[selectedMaterial].roughnessSI : 
+                    materials[selectedMaterial].roughnessEnglish;
             }
             
             const diameter = parseFloat(document.getElementById('diameter').value);
@@ -384,11 +569,19 @@
                 return;
             }
             
-            // Ocultar mensaje de error si existe
-            hideError();
+            // Ocultar mensajes de error/éxito si existen
+            hideMessages();
             
             // Calcular número de Reynolds
             const Re = calculateReynoldsNumber(density, velocity, diameter, viscosity);
+            
+            // Calcular rugosidad relativa
+            let relativeRoughness;
+            if (currentUnitSystem === 'SI') {
+                relativeRoughness = roughness / diameter;
+            } else {
+                relativeRoughness = roughness / diameter;
+            }
             
             // Determinar tipo de flujo y calcular factor de fricción
             let frictionFactor, flowType, equationUsed;
@@ -396,57 +589,113 @@
             
             calculationSteps += `1. Cálculo del número de Reynolds:\n`;
             calculationSteps += `   Re = (ρ * V * D) / μ\n`;
-            calculationSteps += `   Re = (${density} kg/m³ * ${velocity} m/s * ${diameter/1000} m) / ${viscosity} Pa·s\n`;
+            
+            if (currentUnitSystem === 'SI') {
+                calculationSteps += `   Re = (${density} kg/m³ * ${velocity} m/s * ${diameter/1000} m) / ${viscosity} Pa·s\n`;
+            } else {
+                calculationSteps += `   Re = (${density} lb/ft³ * ${velocity} ft/s * ${diameter} ft) / ${viscosity} lb·s/ft²\n`;
+            }
+            
             calculationSteps += `   Re = ${Re.toFixed(2)}\n\n`;
+            
+            calculationSteps += `2. Cálculo de la rugosidad relativa:\n`;
+            
+            if (currentUnitSystem === 'SI') {
+                calculationSteps += `   ε/D = ${roughness} mm / ${diameter} mm\n`;
+            } else {
+                calculationSteps += `   ε/D = ${roughness} ft / ${diameter} ft\n`;
+            }
+            
+            calculationSteps += `   ε/D = ${relativeRoughness.toFixed(6)}\n\n`;
             
             if (Re < 2300) {
                 flowType = "Laminar";
                 equationUsed = "f = 64 / Re (Hagen-Poiseuille)";
                 frictionFactor = laminarFrictionFactor(Re);
                 
-                calculationSteps += `2. Tipo de flujo: Laminar (Re < 2300)\n\n`;
-                calculationSteps += `3. Cálculo del factor de fricción:\n`;
+                calculationSteps += `3. Tipo de flujo: Laminar (Re < 2300)\n\n`;
+                calculationSteps += `4. Cálculo del factor de fricción:\n`;
                 calculationSteps += `   f = 64 / Re\n`;
                 calculationSteps += `   f = 64 / ${Re.toFixed(2)}\n`;
                 calculationSteps += `   f = ${frictionFactor.toFixed(6)}\n`;
+                
+                iterationsInfoEl.style.display = 'none';
             } else {
                 flowType = "Turbulento";
-                equationUsed = "Ecuación de Swamee-Jain (aproximación de Colebrook-White)";
-                frictionFactor = turbulentFrictionFactor(Re, roughness, diameter);
+                equationUsed = "Ecuación de Colebrook-White (solución iterativa)";
                 
-                calculationSteps += `2. Tipo de flujo: Turbulento (Re ≥ 2300)\n\n`;
-                calculationSteps += `3. Cálculo del factor de fricción:\n`;
-                calculationSteps += `   ε/D = ${roughness} mm / ${diameter} mm = ${(roughness/diameter).toFixed(6)}\n`;
-                calculationSteps += `   f = 0.25 / [log₁₀(ε/(3.7D) + 5.74/Re^0.9)]²\n`;
+                calculationSteps += `3. Tipo de flujo: Turbulento (Re ≥ 2300)\n\n`;
+                calculationSteps += `4. Cálculo del factor de fricción usando Colebrook-White:\n`;
+                calculationSteps += `   Ecuación: 1/√f = -2 log₁₀[(ε/D)/3.7 + 2.51/(Re√f)]\n`;
+                calculationSteps += `   Se resuelve iterativamente...\n\n`;
+                
+                const result = turbulentFrictionFactor(Re, roughness, diameter);
+                frictionFactor = result.frictionFactor;
+                
+                calculationSteps += `   Resultado después de ${result.iterations} iteraciones:\n`;
                 calculationSteps += `   f = ${frictionFactor.toFixed(6)}\n`;
+                
+                // Mostrar información de iteraciones
+                iterationsInfoEl.innerHTML = `<strong>Proceso iterativo (${result.iterations} iteraciones):</strong><br>`;
+                result.iterationSteps.forEach(step => {
+                    iterationsInfoEl.innerHTML += `${step}<br>`;
+                });
+                iterationsInfoEl.style.display = 'block';
             }
             
             // Mostrar resultados
             frictionFactorEl.textContent = frictionFactor.toFixed(6);
             reynoldsNumberEl.textContent = Re.toFixed(2);
             flowTypeEl.textContent = flowType;
+            relativeRoughnessEl.textContent = relativeRoughness.toFixed(6);
             equationUsedEl.textContent = equationUsed;
             calculationStepsEl.textContent = calculationSteps;
+            
+            showSuccess("Cálculo completado correctamente");
         }
         
-        // Mostrar/ocultar errores
+        // Mostrar/ocultar mensajes
         function showError(message) {
             errorMessageEl.textContent = message;
             errorMessageEl.style.display = 'block';
         }
         
-        function hideError() {
+        function showSuccess(message) {
+            successMessageEl.textContent = message;
+            successMessageEl.style.display = 'block';
+        }
+        
+        function hideMessages() {
             errorMessageEl.style.display = 'none';
+            successMessageEl.style.display = 'none';
+        }
+        
+        // Cambiar sistema de unidades
+        function setUnitSystem(system) {
+            currentUnitSystem = system;
+            
+            // Actualizar botones
+            if (system === 'SI') {
+                siBtn.classList.add('active');
+                englishBtn.classList.remove('active');
+            } else {
+                siBtn.classList.remove('active');
+                englishBtn.classList.add('active');
+            }
+            
+            // Actualizar interfaz
+            updateUnitLabels();
         }
         
         // Event listeners
+        siBtn.addEventListener('click', () => setUnitSystem('SI'));
+        englishBtn.addEventListener('click', () => setUnitSystem('English'));
         fluidSelect.addEventListener('change', updateFluidInfo);
         materialSelect.addEventListener('change', updateMaterialInfo);
         calculateBtn.addEventListener('click', calculateFrictionFactor);
         
         // Inicializar
-        updateFluidInfo();
-        updateMaterialInfo();
+        setUnitSystem('SI');
     </script>
 </body>
 </html>
